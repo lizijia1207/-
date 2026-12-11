@@ -1,0 +1,22 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: sky-agent
+
+sky:
+  llm:
+    # 阿里云百炼 OpenAI 兼容协议入口（北京地域）
+    base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    # 强烈建议走环境变量，切勿把明文 Key 提交到 Git
+    api-key: ${DASHSCOPE_API_KEY:}
+    # 默认模型：qwen-plus（兼顾 Tool Calling 稳定性与成本）
+    model: qwen-plus
+    temperature: 0.2
+    connect-timeout-ms: 10000
+    read-timeout-ms: 60000
+
+logging:
+  level:
+    com.skyagent: DEBUG
