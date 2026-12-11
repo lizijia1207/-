@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.skyagent.mapper.DishMapper">
+
+    <select id="findByNameLike" resultType="com.skyagent.domain.entity.Dish">
+        SELECT d.id, d.name, d.category_id, c.name AS category_name,
+               d.price, d.spicy_level, d.description, d.status, d.monthly_sales
+        FROM dish d
+        LEFT JOIN category c ON d.category_id = c.id
+        WHERE d.name LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY d.status DESC, d.monthly_sales DESC
+    </select>
+
+    <select id="searchDishes" resultType="com.skyagent.domain.entity.Dish">
+        SELECT d.id, d.name, d.category_id, c.name AS category_name,
+               d.price, d.spicy_level, d.description, d.status, d.monthly_sales
+        FROM dish d
+        LEFT JOIN category c ON d.category_id = c.id
+        <where>
+            <if test="onlyAvailable">
+                AND d.status = 1
+            </if>
+            <if test="categoryName != null and categoryName != ''">
+                AND c.name LIKE CONCAT('%', #{categoryName}, '%')
+            </if>
+            <if test="maxPrice != null">
+                AND d.price &lt;= #{maxPrice}
+            </if>
+            <if test="spicyLevel != null and spicyLevel != ''">
+                AND d.spicy_level = #{spicyLevel}
+            </if>
+        </where>
+        ORDER BY d.monthly_sales DESC, d.price ASC
+    </select>
+
+    <select id="listCategoryNames" resultType="java.lang.String">
+        SELECT name FROM category WHERE status = 1 ORDER BY sort ASC
+    </select>
+
+</mapper>

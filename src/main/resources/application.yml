@@ -4,6 +4,24 @@ server:
 spring:
   application:
     name: sky-agent
+  datasource:
+    # 独立使用 sky_agent 库（不会干扰你的苍穹外卖库），首次启动会自动建库
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/sky_agent?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:sql/schema.sql
+      data-locations: classpath:sql/data.sql
+      encoding: UTF-8
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    # 自动开启下划线转驼峰（如 spicy_level -> spicyLevel）
+    map-underscore-to-camel-case: true
 
 sky:
   llm:
@@ -16,6 +34,9 @@ sky:
     temperature: 0.2
     connect-timeout-ms: 10000
     read-timeout-ms: 60000
+  agent:
+    # 单次对话允许的最大 ReAct 思考步数，防止大模型陷入死循环
+    max-steps: 6
 
 logging:
   level:

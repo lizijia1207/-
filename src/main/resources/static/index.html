@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sky-Agent 苍穹外卖智能助手调试台</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #f4f6f9;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 960px;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        header h1 { font-size: 22px; margin: 0; }
+        .badge {
+            font-size: 12px;
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            margin-bottom: 16px;
+        }
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .preset-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #334155;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .preset-btn:hover { background: #e2e8f0; }
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 14px;
+            font-size: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: #2563eb; }
+        button.primary {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-size: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        button.primary:disabled { background: #94a3b8; cursor: not-allowed; }
+        .timeline { display: flex; flex-direction: column; gap: 10px; }
+        .event-item {
+            border-left: 3px solid #94a3b8;
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+        }
+        .event-item.step { border-left-color: #6366f1; }
+        .event-item.tool { border-left-color: #f59e0b; background: #fffbeb; }
+        .event-item.tool-ok { border-left-color: #10b981; background: #ecfdf5; }
+        .event-item.tool-fail { border-left-color: #ef4444; background: #fef2f2; }
+        .event-item.done { border-left-color: #2563eb; background: #eff6ff; }
+        .event-title { font-weight: 600; margin-bottom: 4px; }
+        pre {
+            margin: 6px 0 0;
+            padding: 8px;
+            background: rgba(15, 23, 42, 0.05);
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .reply-box {
+            white-space: pre-wrap;
+            line-height: 1.65;
+            font-size: 15px;
+            margin-top: 6px;
+        }
+        .stats {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 12px;
+            color: #475569;
+        }
+        details summary { cursor: pointer; font-weight: 600; color: #334155; }
+        .tool-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .tool-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            background: #f8fafc;
+            font-size: 13px;
+        }
+        .tool-name { font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Sky-Agent 苍穹外卖调试台</h1>
+        <span class="badge">Week 1 · ReAct + MyBatis + SSE</span>
+    </header>
+
+    <div class="card">
+        <div class="presets">
+            <button class="preset-btn" onclick="askPreset('水煮鱼多少钱，辣不辣？番茄炒蛋还能点吗？')">查菜品价格与库存</button>
+            <button class="preset-btn" onclick="askPreset('帮我推荐两道30元以下不辣且在售的菜，按销量高的优先')">预算+口味推荐菜</button>
+            <button class="preset-btn" onclick="askPreset('帮我查用户1001最近的订单状态，顺便推荐一道不辣的清爽素菜')">查单+推荐组合任务</button>
+            <button class="preset-btn" onclick="askPreset('查一下订单 SKY20261211002 的详情和菜品明细')">按订单号查详情</button>
+        </div>
+        <div class="input-row">
+            <input id="promptInput" type="text" placeholder="输入你想问的问题，按回车或点击发送..." />
+            <button id="sendBtn" class="primary" onclick="sendMessage()">发送</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="font-weight: 600; margin-bottom: 10px;">实时执行轨迹（SSE 流式推送）</div>
+        <div id="timeline" class="timeline">
+            <div style="color:#64748b; font-size:14px;">点击上方示例按钮或输入问题，即可实时观察 ReAct 每一步思考与数据库查询过程。</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <details>
+            <summary id="toolsSummary">已自动注册的业务工具（加载中...）</summary>
+            <div id="toolList" class="tool-list"></div>
+        </details>
+    </div>
+</div>
+
+<script>
+    let currentSource = null;
+
+    const inputEl = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const timelineEl = document.getElementById('timeline');
+
+    inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !sendBtn.disabled) {
+            sendMessage();
+        }
+    });
+
+    function askPreset(text) {
+        inputEl.value = text;
+        sendMessage();
+    }
+
+    function appendEvent(className, title, bodyText, codeText) {
+        const div = document.createElement('div');
+        div.className = 'event-item ' + className;
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'event-title';
+        titleEl.textContent = title;
+        div.appendChild(titleEl);
+
+        if (bodyText) {
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'reply-box';
+            bodyEl.textContent = bodyText;
+            div.appendChild(bodyEl);
+        }
+        if (codeText) {
+            const pre = document.createElement('pre');
+            pre.textContent = codeText;
+            div.appendChild(pre);
+        }
+        timelineEl.appendChild(div);
+        return div;
+    }
+
+    function sendMessage() {
+        const msg = inputEl.value.trim();
+        if (!msg) return;
+
+        if (currentSource) {
+            currentSource.close();
+        }
+        timelineEl.innerHTML = '';
+        sendBtn.disabled = true;
+        sendBtn.textContent = '思考中...';
+
+        const url = '/api/agent/stream?message=' + encodeURIComponent(msg);
+        const source = new EventSource(url);
+        currentSource = source;
+
+        source.addEventListener('step_start', (e) => {
+            const data = JSON.parse(e.data);
+            appendEvent('step', `第 ${data.step} / ${data.maxSteps} 步：正在请求大模型思考...`);
+        });
+
+        source.addEventListener('tool_start', (e) => {
+            const data = JSON.parse(e.data);
+            appendEvent('tool', `调用业务工具：${data.toolName}`, null, '入参：' + data.arguments);
+        });
+
+        source.addEventListener('tool_end', (e) => {
+            const data = JSON.parse(e.data);
+            const cls = data.success ? 'tool-ok' : 'tool-fail';
+            const status = data.success ? '执行成功' : '执行失败（已交回模型自纠）';
+            appendEvent(cls, `工具返回：${data.toolName}（${status}，耗时 ${data.costMs} ms）`, null, data.output);
+        });
+
+        source.addEventListener('done', (e) => {
+            const data = JSON.parse(e.data);
+            const card = appendEvent('done', '最终回复', data.reply);
+            const stats = document.createElement('div');
+            stats.className = 'stats';
+            stats.textContent = `总步数：${data.steps} ｜ 工具调用：${data.toolExecutions.length} 次 ｜ 总 Token：${data.totalTokens} ｜ 总耗时：${data.totalCostMs} ms`;
+            card.appendChild(stats);
+            finishStream();
+        });
+
+        source.addEventListener('error', (e) => {
+            if (e.data) {
+                const data = JSON.parse(e.data);
+                appendEvent('tool-fail', '执行出错', data.message);
+            } else if (source.readyState !== EventSource.CLOSED) {
+                appendEvent('tool-fail', '连接中断', '请检查后端服务日志或 DASHSCOPE_API_KEY / MySQL 配置');
+            }
+            finishStream();
+        });
+    }
+
+    function finishStream() {
+        if (currentSource) {
+            currentSource.close();
+            currentSource = null;
+        }
+        sendBtn.disabled = false;
+        sendBtn.textContent = '发送';
+    }
+
+    async function loadTools() {
+        try {
+            const resp = await fetch('/api/agent/tools');
+            const tools = await resp.json();
+            document.getElementById('toolsSummary').textContent = `已自动注册的业务工具（共 ${tools.length} 个，点击展开）`;
+            const listEl = document.getElementById('toolList');
+            listEl.innerHTML = '';
+            tools.forEach((t) => {
+                const card = document.createElement('div');
+                card.className = 'tool-card';
+                const nameEl = document.createElement('div');
+                nameEl.className = 'tool-name';
+                nameEl.textContent = t.function.name;
+                const descEl = document.createElement('div');
+                descEl.textContent = t.function.description;
+                card.appendChild(nameEl);
+                card.appendChild(descEl);
+                listEl.appendChild(card);
+            });
+        } catch (err) {
+            document.getElementById('toolsSummary').textContent = '工具列表加载失败';
+        }
+    }
+
+    loadTools();
+</script>
+</body>
+</html>

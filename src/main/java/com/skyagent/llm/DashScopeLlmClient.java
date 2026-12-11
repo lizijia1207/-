@@ -18,7 +18,7 @@ import java.util.List;
  * 阿里云百炼大模型客户端（基于 OpenAI 兼容协议）。
  */
 @Component
-public class DashScopeLlmClient {
+public class DashScopeLlmClient implements LlmClient {
 
     private static final Logger log = LoggerFactory.getLogger(DashScopeLlmClient.class);
 
